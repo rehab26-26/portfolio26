@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكي الاختبارات | قدرات - تحصيلي - رخصة مهنية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; color: #1e293b; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 30px; padding: 25px; background: rgba(255,255,255,0.95); border-radius: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); backdrop-filter: blur(10px); }
+        h1 { font-size: 2.5rem; font-weight: 900; color: #1e293b; display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap; }
+        h1 i { color: #667eea; }
+        .subtitle { font-size: 1.1rem; color: #64748b; margin-top: 10px; }
+        .simulators-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; margin-bottom: 30px; }
+        .sim-card { background: white; border-radius: 24px; padding: 30px 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); transition: all 0.3s ease; cursor: pointer; text-align: center; border: 3px solid transparent; }
+        .sim-card:hover { transform: translateY(-10px); box-shadow: 0 25px 45px rgba(0,0,0,0.15); }
+        .sim-card.active { border-color: #667eea; background: linear-gradient(135deg, #ffffff 0%, #f3e8ff 100%); }
+        .sim-icon { font-size: 4rem; margin-bottom: 20px; color: #667eea; }
+        .sim-card h2 { font-size: 1.8rem; margin-bottom: 12px; font-weight: 800; }
+        .badge { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 8px 20px; border-radius: 50px; font-size: 0.9rem; font-weight: 600; display: inline-block; }
+        .simulator-panel { background: white; border-radius: 24px; padding: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); margin-bottom: 30px; display: none; }
+        .simulator-panel.show { display: block; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #e2e8f0; }
+        .panel-header h3 { font-size: 1.8rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .timer { background: #fee2e2; color: #dc2626; padding: 10px 20px; border-radius: 50px; font-weight: 700; font-size: 1.3rem; display: flex; align-items: center; gap: 8px; }
+        .progress-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 10px; margin-bottom: 25px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); width: 0%; transition: width 0.3s; }
+        .question-container { background: #f8fafc; border-radius: 20px; padding: 30px; margin-bottom: 25px; }
+        .question-text { font-size: 1.3rem; font-weight: 700; margin-bottom: 25px; line-height: 1.6; }
+        .options { display: grid; gap: 12px; }
+        .option { background: white; border: 2px solid #e2e8f0; border-radius: 15px; padding: 15px 20px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 15px; }
+        .option:hover { background: #f1f5f9; border-color: #667eea; }
+        .option.selected { background: #e0e7ff; border-color: #667eea; }
+        .option-marker { width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #64748b; }
+        .option.selected .option-marker { background: #667eea; color: white; }
+        .nav-buttons { display: flex; justify-content: space-between; gap: 15px; margin-top: 25px; }
+        .btn { padding: 14px 28px; border-radius: 50px; font-family: 'Tajawal', sans-serif; font-weight: 700; font-size: 1rem; border: none; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 10px; }
+        .btn-primary { background: #667eea; color: white; box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3); }
+        .btn-primary:hover { background: #5a67d8; transform: scale(1.02); }
+        .btn-secondary { background: white; color: #1e293b; border: 2px solid #cbd5e1; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-pdf { background: #dc2626; color: white; margin: 10px; }
+        .btn-pdf:hover { background: #b91c1c; }
+        .result-container { text-align: center; padding: 30px; }
+        .score-circle { width: 150px; height: 150px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); margin: 0 auto 25px; display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem; font-weight: 900; box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4); }
+        .result-details { margin: 25px 0; font-size: 1.2rem; }
+        .result-actions { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+        .impact-section { background: white; border-radius: 24px; padding: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+        .impact-header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .impact-header i { font-size: 2.5rem; color: #f59e0b; }
+        .impact-header h2 { font-size: 1.9rem; font-weight: 800; }
+        .pre-post-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px; }
+        .survey-box { background: #f8fafc; border-radius: 20px; padding: 25px; border: 2px solid #e2e8f0; }
+        .survey-box h4 { font-size: 1.3rem; margin-bottom: 20px; color: #1e293b; }
+        .survey-question { margin-bottom: 20px; }
+        .survey-question label { display: block; margin-bottom: 10px; font-weight: 600; }
+        .rating-slider { display: flex; gap: 15px; flex-wrap: wrap; }
+        .rating-option { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+        .rating-option input { accent-color: #667eea; width: 20px; height: 20px; }
+        .submit-impact { background: #f59e0b; color: white; border: none; padding: 15px 35px; border-radius: 50px; font-weight: 700; font-size: 1.1rem; cursor: pointer; display: block; margin: 0 auto; transition: all 0.3s; }
+        .submit-impact:hover { background: #d97706; transform: scale(1.02); }
+        .comparison-chart { margin-top: 30px; padding: 20px; background: #e0e7ff; border-radius: 15px; display: none; }
+        .comparison-chart.show { display: block; }
+        .bar-container { display: flex; align-items: center; gap: 15px; margin: 15px 0; }
+        .bar-label { width: 120px; font-weight: 600; }
+        .bar { flex: 1; height: 30px; background: #cbd5e1; border-radius: 15px; overflow: hidden; }
+        .bar-fill { height: 100%; background: #10b981; width: 0%; transition: width 0.5s; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; color: white; font-weight: 700; }
+        .specialty-selector { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .specialty-btn { background: #f1f5f9; border: none; padding: 10px 20px; border-radius: 40px; font-family: 'Tajawal', sans-serif; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .specialty-btn.active-specialty { background: #667eea; color: white; }
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8rem; }
+            .pre-post-grid { grid-template-columns: 1fr; }
+            .panel-header { flex-direction: column; gap: 15px; }
+        }
+        .pdf-template { position: fixed; left: -9999px; top: 0; width: 800px; background: white; font-family: 'Tajawal', sans-serif; padding: 30px; direction: rtl; color: #1e293b; }
+        .pdf-header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #667eea; padding-bottom: 20px; }
+        .pdf-title { font-size: 28px; font-weight: 900; color: #667eea; }
+        .pdf-subtitle { font-size: 18px; color: #64748b; }
+        .pdf-score-circle { width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); margin: 20px auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 36px; font-weight: 900; }
+        .pdf-stats { display: flex; justify-content: space-around; margin: 30px 0; }
+        .pdf-stat-item { text-align: center; }
+        .pdf-stat-value { font-size: 24px; font-weight: 700; color: #667eea; }
+        .pdf-evaluation { background: #f8fafc; padding: 20px; border-radius: 15px; margin: 20px 0; }
+        .pdf-footer { margin-top: 40px; text-align: center; color: #94a3b8; font-size: 12px; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+        .pdf-question-item { margin-bottom: 20px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 15px; }
+        .correct-answer { color: #10b981; font-weight: 700; }
+        .wrong-answer { color: #ef4444; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-laptop-code"></i> منصة المحاكاة التفاعلية <i class="fas fa-chart-line"></i></h1>
+            <div class="subtitle">محاكيات اختبارات القدرات • التحصيلي • الرخصة المهنية مع تصدير النتائج PDF</div>
+<h2><i class="fas fa-laptop-code"></i>          ثانوية 109 الرياض <iclass="fas fa-chart-line"></i></h2>
+        </header>
+        <div class="simulators-grid">
+            <div class="sim-card" data-sim="qudrat"><div class="sim-icon"><i class="fas fa-brain"></i></div><h2>محاكي القدرات</h2><p>كمي ولفظي - 10 أسئلة مع مؤقت</p><span class="badge"><i class="fas fa-clock"></i> 15 دقيقة</span></div>
+            <div class="sim-card" data-sim="tahsili"><div class="sim-icon"><i class="fas fa-flask"></i></div><h2>محاكي التحصيلي</h2><p> - 10 أسئلة متنوعة</p><span class="badge"><i class="fas fa-clock"></i> 15 دقيقة</span></div>
+            <div class="sim-card" data-sim="teachers"><div class="sim-icon"><i class="fas fa-chalkboard-user"></i></div><h2>محاكي الرخصة المهنية</h2><p>عام + تخصصات - 10 أسئلة</p><span class="badge"><i class="fas fa-clock"></i> 15 دقيقة</span></div>
+        </div>
+        <div class="simulator-panel" id="simulatorPanel">
+            <div class="panel-header"><h3 id="panelTitle"><i class="fas fa-pencil-alt"></i> محاكي القدرات</h3><div class="timer" id="timer">15:00</div></div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="specialty-selector" id="specialtySelector" style="display:none;">
+                <button class="specialty-btn active-specialty" data-specialty="general">عام</button>
+                <button class="specialty-btn" data-specialty="math">رياضيات</button>
+                <button class="specialty-btn" data-specialty="science">علوم</button>
+                <button class="specialty-btn" data-specialty="arabic">لغة عربية</button>
+            </div>
+            <div id="questionArea"></div>
+            <div id="resultArea" style="display:none;"></div>
+        </div>
+        <div class="impact-section" id="impactSection">
+            <div class="impact-header"><i class="fas fa-balance-scale"></i><h2>استبانة قياس الأثر التدريبي</h2></div>
+            <div class="pre-post-grid">
+                <div class="survey-box"><h4><i class="fas fa-hourglass-start"></i> قبل التدريب</h4>
+                    <div class="survey-question"><label>1. ما مدى ثقتك في اجتياز الاختبار؟</label><div class="rating-slider"><label class="rating-option"><input type="radio" name="preConfidence" value="1"> 1 ⭐</label><label class="rating-option"><input type="radio" name="preConfidence" value="2"> 2 ⭐⭐</label><label class="rating-option"><input type="radio" name="preConfidence" value="3"> 3 ⭐⭐⭐</label><label class="rating-option"><input type="radio" name="preConfidence" value="4"> 4 ⭐⭐⭐⭐</label><label class="rating-option"><input type="radio" name="preConfidence" value="5"> 5 ⭐⭐⭐⭐⭐</label></div></div>
+                    <div class="survey-question"><label>2. ما مستوى معرفتك بمحتوى الاختبار؟</label><div class="rating-slider"><label class="rating-option"><input type="radio" name="preKnowledge" value="1"> 1</label><label class="rating-option"><input type="radio" name="preKnowledge" value="2"> 2</label><label class="rating-option"><input type="radio" name="preKnowledge" value="3"> 3</label><label class="rating-option"><input type="radio" name="preKnowledge" value="4"> 4</label><label class="rating-option"><input type="radio" name="preKnowledge" value="5"> 5</label></div></div>
+                </div>
+                <div class="survey-box"><h4><i class="fas fa-hourglass-end"></i> بعد التدريب</h4>
+                    <div class="survey-question"><label>1. ما مدى ثقتك الآن في اجتياز الاختبار؟</label><div class="rating-slider"><label class="rating-option"><input type="radio" name="postConfidence" value="1"> 1 ⭐</label><label class="rating-option"><input type="radio" name="postConfidence" value="2"> 2 ⭐⭐</label><label class="rating-option"><input type="radio" name="postConfidence" value="3"> 3 ⭐⭐⭐</label><label class="rating-option"><input type="radio" name="postConfidence" value="4"> 4 ⭐⭐⭐⭐</label><label class="rating-option"><input type="radio" name="postConfidence" value="5"> 5 ⭐⭐⭐⭐⭐</label></div></div>
+                    <div class="survey-question"><label>2. ما مدى استفادتك من المحاكي؟</label><div class="rating-slider"><label class="rating-option"><input type="radio" name="postBenefit" value="1"> 1</label><label class="rating-option"><input type="radio" name="postBenefit" value="2"> 2</label><label class="rating-option"><input type="radio" name="postBenefit" value="3"> 3</label><label class="rating-option"><input type="radio" name="postBenefit" value="4"> 4</label><label class="rating-option"><input type="radio" name="postBenefit" value="5"> 5</label></div></div>
+                </div>
+            </div>
+            <button class="submit-impact" id="submitImpact"><i class="fas fa-chart-bar"></i> قياس الأثر ومقارنة النتائج</button>
+            <div class="comparison-chart" id="comparisonChart">
+                <h4><i class="fas fa-chart-simple"></i> مقارنة قبل وبعد التدريب</h4>
+                <div class="bar-container"><span class="bar-label">الثقة قبل:</span><div class="bar"><div class="bar-fill" id="preConfidenceBar">0%</div></div></div>
+                <div class="bar-container"><span class="bar-label">الثقة بعد:</span><div class="bar"><div class="bar-fill" id="postConfidenceBar" style="background:#f59e0b;">0%</div></div></div>
+                <div class="bar-container"><span class="bar-label">المعرفة قبل:</span><div class="bar"><div class="bar-fill" id="preKnowledgeBar">0%</div></div></div>
+                <div class="bar-container"><span class="bar-label">المعرفة بعد:</span><div class="bar"><div class="bar-fill" id="postKnowledgeBar" style="background:#f59e0b;">0%</div></div></div>
+                <div style="text-align:center; margin-top:20px;"><button class="btn btn-pdf" onclick="exportImpactReport()"><i class="fas fa-file-pdf"></i> تصدير تقرير الأثر PDF</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- قوالب PDF -->
+    <div id="pdfResultTemplate" class="pdf-template" style="display: none;">
+        <div id="pdfResultContent"><div class="pdf-header"><div class="pdf-title" id="pdfSimName">محاكي القدرات</div><div class="pdf-subtitle" id="pdfDate">التاريخ: 2025/04/11</div></div><div class="pdf-score-circle" id="pdfPercentage">85%</div><div class="pdf-stats"><div class="pdf-stat-item"><div class="pdf-stat-value" id="pdfCorrect">8</div><div>إجابات صحيحة</div></div><div class="pdf-stat-item"><div class="pdf-stat-value" id="pdfWrong">2</div><div>إجابات خاطئة</div></div><div class="pdf-stat-item"><div class="pdf-stat-value" id="pdfTime">12:30</div><div>الوقت المستغرق</div></div></div><div class="pdf-evaluation" id="pdfEvaluation">تقييم الأداء: ممتاز - أداء متميز، أنت على الطريق الصحيح!</div><div class="pdf-footer">تم إنشاء هذا التقرير بواسطة منصة المحاكاة التفاعلية<br>جميع الحقوق محفوظة © 2025</div></div>
+    </div>
+    <div id="pdfDetailedTemplate" class="pdf-template" style="display: none;">
+        <div id="pdfDetailedContent"><div class="pdf-header"><div class="pdf-title" id="detailSimName">تقرير مفصل - محاكي القدرات</div><div class="pdf-subtitle" id="detailDate">التاريخ: 2025/04/11</div></div><div id="questionsList" style="margin: 20px 0;"></div><div class="pdf-footer">تم إنشاء هذا التقرير بواسطة منصة المحاكاة التفاعلية</div></div>
+    </div>
+    <div id="pdfImpactTemplate" class="pdf-template" style="display: none;">
+        <div id="pdfImpactContent"><div class="pdf-header"><div class="pdf-title">تقرير قياس الأثر التدريبي</div><div class="pdf-subtitle" id="impactDate">التاريخ: 2025/04/11</div></div><div style="margin: 30px 0;"><table style="width:100%; border-collapse: collapse; text-align: center;"><tr style="background: #667eea; color: white;"><th style="padding: 12px;">المقياس</th><th style="padding: 12px;">قبل التدريب</th><th style="padding: 12px;">بعد التدريب</th></tr><tr><td style="padding: 12px; border: 1px solid #e2e8f0;">مستوى الثقة</td><td style="padding: 12px; border: 1px solid #e2e8f0;" id="impactPreConfidence">4/5 (80%)</td><td style="padding: 12px; border: 1px solid #e2e8f0;" id="impactPostConfidence">5/5 (100%)</td></tr><tr><td style="padding: 12px; border: 1px solid #e2e8f0;">المعرفة / الاستفادة</td><td style="padding: 12px; border: 1px solid #e2e8f0;" id="impactPreKnowledge">3/5 (60%)</td><td style="padding: 12px; border: 1px solid #e2e8f0;" id="impactPostBenefit">5/5 (100%)</td></tr></table></div><div style="background: #f8fafc; padding: 20px; border-radius: 15px; margin: 20px 0;"><h3 style="color: #667eea; margin-bottom: 15px;">نسبة التحسن الكلي</h3><div style="font-size: 36px; font-weight: 900; color: #10b981;" id="impactImprovement">+30%</div></div><div class="pdf-evaluation" id="impactRecommendation">تحسن ملحوظ - استمر في التدريب بنفس الوتيرة.</div><div class="pdf-footer">تم إنشاء هذا التقرير بواسطة منصة المحاكاة التفاعلية</div></div>
+    </div>
+
+    <script>
+        // قاعدة بيانات الأسئلة - كل قسم مستقل تماماً
+        const questionsDB = {
+            qudrat: [
+                { text: "إذا كان سعر 5 أقلام 15 ريالاً، فكم سعر 8 أقلام؟", options: ["18", "21", "24", "27"], correct: 2 },
+                { text: "ما هو الكلمة المختلفة في المعنى: (فرح - سرور - حزن - بهجة)", options: ["فرح", "سرور", "حزن", "بهجة"], correct: 2 },
+                { text: "إذا كانت 3س + 5 = 20، فما قيمة س؟", options: ["3", "4", "5", "6"], correct: 2 },
+                { text: "أكمل المتتابعة: 2، 4، 8، 16، ...", options: ["20", "24", "32", "36"], correct: 2 },
+                { text: "مرادف كلمة (الغيث):", options: ["المطر", "السحاب", "الرياح", "الرعد"], correct: 0 },
+                { text: "إذا كان عمر أحمد ضعف عمر محمد، وعمر محمد 12 سنة، فكم عمر أحمد؟", options: ["18", "20", "24", "28"], correct: 2 },
+                { text: "ما هو العدد الذي 25% منه يساوي 15؟", options: ["45", "50", "60", "75"], correct: 2 },
+                { text: "ضد كلمة (الوفرة):", options: ["الكثرة", "الغلاء", "الندرة", "الزيادة"], correct: 2 },
+                { text: "إذا كانت مساحة مربع 36 سم²، فما طول ضلعه؟", options: ["4", "6", "8", "9"], correct: 1 },
+                { text: "ما هو الفعل الصحيح من بين الأفعال التالية؟", options: ["استخراج", "استخرج", "مستخرج", "استخراجاً"], correct: 1 }
+            ],
+            tahsili: [
+                { text: "ما هو العنصر الذي رمزه الكيميائي Fe؟", options: ["الذهب", "الفضة", "الحديد", "النحاس"], correct: 2 },
+                { text: "أي من التالية تعتبر من الثدييات؟", options: ["التمساح", "الحوت", "الضفدع", "الثعبان"], correct: 1 },
+                { text: "قانون نيوتن الأول ينص على:", options: ["القوة = الكتلة × التسارع", "لكل فعل رد فعل", "الجسم يبقى على حالته", "الطاقة لا تفنى"], correct: 2 },
+                { text: "ما هي عاصمة الدولة العباسية؟", options: ["دمشق", "بغداد", "القاهرة", "الكوفة"], correct: 1 },
+                { text: "ناتج قسمة 3/4 ÷ 1/2 =", options: ["3/8", "2/3", "3/2", "6/4"], correct: 2 },
+                { text: "أي الغازات التالية الأكثر وفرة في الغلاف الجوي؟", options: ["الأكسجين", "ثاني أكسيد الكربون", "النيتروجين", "الهيدروجين"], correct: 2 },
+                { text: "من هو مؤلف كتاب 'الحيوان'؟", options: ["ابن سينا", "الجاحظ", "الفارابي", "ابن خلدون"], correct: 1 },
+                { text: "ما هو العضو المسؤول عن ضخ الدم في الجسم؟", options: ["الرئتان", "الكبد", "القلب", "الكلى"], correct: 2 },
+                { text: "جيب الزاوية 30 درجة يساوي:", options: ["1", "1/2", "√3/2", "√2/2"], correct: 1 },
+                { text: "من خلفاء الدولة الأموية:", options: ["هارون الرشيد", "عمر بن عبدالعزيز", "المأمون", "المعتصم"], correct: 1 }
+            ],
+            teachers: {
+                general: [
+                    { text: "أي من النظريات التالية تؤكد على دور التفاعل الاجتماعي في التعلم؟", options: ["السلوكية", "البنائية الاجتماعية", "المعرفية", "الإنسانية"], correct: 1 },
+                    { text: "ما هو الهدف الأساسي من التقويم التكويني؟", options: ["تصنيف الطلاب", "تحسين عملية التعلم", "منح الدرجات", "مقارنة المدارس"], correct: 1 },
+                    { text: "أي من استراتيجيات التدريس تنمي التفكير الناقد؟", options: ["الإلقاء", "التعلم بالاكتشاف", "التسميع", "النسخ"], correct: 1 },
+                    { text: "من خصائص النمو في المرحلة المتوسطة:", options: ["النضج الجنسي", "الثبات الانفعالي", "التفكير المجرد", "التمركز حول الذات"], correct: 2 },
+                    { text: "أداة تقويم مناسبة لقياس المهارات العملية:", options: ["اختبار مقالي", "بطاقة ملاحظة", "اختيار من متعدد", "صح وخطأ"], correct: 1 },
+                    { text: "ما هي خطوات التدريس وفق نموذج جانييه؟", options: ["جذب الانتباه - إعلام المتعلمين بالأهداف - استثارة التعلم السابق", "عرض المادة - تقديم التوجيه - إثارة الأداء", "تقديم التغذية الراجعة - تقييم الأداء - تعزيز الاحتفاظ", "جميع ما سبق"], correct: 3 },
+                    { text: "أي من التالي يعد من أنواع التقويم حسب توقيته؟", options: ["تشخيصي", "تكويني", "ختامي", "جميع ما سبق"], correct: 3 },
+                    { text: "من أشهر نظريات التعلم السلوكية نظرية:", options: ["الإشراط الكلاسيكي لبافلوف", "التعلم الاجتماعي لباندورا", "معالجة المعلومات", "جشتالت"], correct: 0 },
+                    { text: "أي من التالي يعد من صفات المعلم الفعال؟", options: ["المعرفة بمادته", "التخطيط الجيد", "التواصل الفعال مع الطلاب", "جميع ما سبق"], correct: 3 },
+                    { text: "استراتيجية 'فكر - زاوج - شارك' تنتمي إلى:", options: ["التعلم التعاوني", "التعلم الذاتي", "التعلم التنافسي", "التعلم الإلكتروني"], correct: 0 }
+                ],
+                math: [
+                    { text: "ما هو مجال الدالة f(x) = √(x-2) ؟", options: ["x ≥ 0", "x ≥ 2", "x > 2", "جميع الأعداد الحقيقية"], correct: 1 },
+                    { text: "مشتقة الدالة f(x) = x³ هي:", options: ["3x²", "x²", "3x", "x⁴/4"], correct: 0 },
+                    { text: "ما قيمة التكامل المحدد ∫₀¹ x dx ؟", options: ["0", "0.5", "1", "2"], correct: 1 },
+                    { text: "ما هو ميل المستقيم 2y = 4x + 6 ؟", options: ["2", "4", "6", "8"], correct: 0 },
+                    { text: "حل المعادلة |2x - 1| = 5 هو:", options: ["x = 3 أو x = -2", "x = 3 فقط", "x = -2 فقط", "لا يوجد حل"], correct: 0 },
+                    { text: "ما قيمة جتا(60°) ؟", options: ["1/2", "1", "√3/2", "0"], correct: 0 },
+                    { text: "المتتابعة 2، 6، 18، 54 هي متتابعة:", options: ["حسابية", "هندسية", "لا حسابية ولا هندسية", "ثابتة"], correct: 1 },
+                    { text: "ما هو الوسط الحسابي للأعداد 3، 5، 7، 9؟", options: ["5", "6", "7", "8"], correct: 1 },
+                    { text: "إذا كان عدد عناصر فضاء العينة لتجربة رمي قطعة نقود 3 مرات هو:", options: ["2", "4", "6", "8"], correct: 3 },
+                    { text: "معكوس العدد المركب 2+3i هو:", options: ["2-3i", "2+3i", "2/13 - 3/13 i", "3-2i"], correct: 2 }
+                ],
+                science: [
+                    { text: "أي العمليات التالية طاردة للحرارة؟", options: ["التبخر", "الانصهار", "التكثف", "التسامي"], correct: 2 },
+                    { text: "وحدة قياس المقاومة الكهربائية:", options: ["الأمبير", "الفولت", "الأوم", "الواط"], correct: 2 },
+                    { text: "ما هو العدد الذري لعنصر الأكسجين؟", options: ["6", "8", "12", "16"], correct: 1 },
+                    { text: "أي مما يلي يعتبر من خصائص الموجات الصوتية؟", options: ["الانعكاس", "الانكسار", "التداخل", "جميع ما سبق"], correct: 3 },
+                    { text: "أي من الغازات التالية يعتبر غازاً دفيئاً؟", options: ["الأكسجين", "ثاني أكسيد الكربون", "النيتروجين", "الهيدروجين"], correct: 1 },
+                    { text: "ما هو الكوكب المعروف بالكوكب الأحمر؟", options: ["الزهرة", "المشتري", "المريخ", "عطارد"], correct: 2 },
+                    { text: "وحدة قياس القوة في النظام الدولي هي:", options: ["الجول", "النيوتن", "الواط", "الباسكال"], correct: 1 },
+                    { text: "أي من التالي يعتبر من خصائص المركبات الأيونية؟", options: ["درجة غليان منخفضة", "موصلة للكهرباء في الحالة المنصهرة", "غير قابلة للذوبان في الماء", "توجد على شكل جزيئات"], correct: 1 },
+                    { text: "ما هو الجزء المسؤول عن البناء الضوئي في النبات؟", options: ["الجذور", "الأوراق", "الساق", "الأزهار"], correct: 1 },
+                    { text: "قانون حفظ الطاقة ينص على أن:", options: ["الطاقة تفنى ولا تستحدث", "الطاقة لا تفنى ولا تستحدث", "الطاقة تستحدث وتفنى", "الطاقة تتحول من شكل لآخر بكفاءة 100%"], correct: 1 }
+                ],
+                arabic: [
+                    { text: "الممنوع من الصرف هو اسم:", options: ["ينون", "لا ينون", "يجر بالكسرة", "يرفع بالواو"], correct: 1 },
+                    { text: "أسلوب 'لعل' يفيد:", options: ["التمني", "الترجي", "التشبيه", "الاستفهام"], correct: 1 },
+                    { text: "ما هو جمع كلمة 'عصفور'؟", options: ["عصافير", "عصافر", "عصفورات", "عصافرة"], correct: 0 },
+                    { text: "من هو شاعر النيل؟", options: ["أحمد شوقي", "حافظ إبراهيم", "إيليا أبو ماضي", "نزار قباني"], correct: 1 },
+                    { text: "أي من الجمل التالية صحيحة نحوياً؟", options: ["إن المعلمون مخلصون", "إن المعلمين مخلصين", "إن المعلمين مخلصون", "إن المعلمون مخلصين"], correct: 1 },
+                    { text: "ما هو إعراب كلمة 'السماء' في جملة: 'السماءُ صافيةٌ'؟", options: ["مبتدأ مرفوع", "خبر مرفوع", "فاعل مرفوع", "مفعول به منصوب"], correct: 0 },
+                    { text: "ما هو ضد كلمة 'معطاء'؟", options: ["كريم", "بخيل", "جواد", "وهاب"], correct: 1 },
+                    { text: "من مؤلفات الجاحظ:", options: ["البيان والتبيين", "الأغاني", "تاريخ الرسل والملوك", "مروج الذهب"], correct: 0 },
+                    { text: "ما هو الاسم المقصور؟", options: ["المنتهي بألف لازمة", "المنتهي بياء", "المنتهي بواو", "ما كان معرباً بالحركات"], correct: 0 },
+                    { text: "أي من التالي يعد من بحور الشعر العربي؟", options: ["الطويل", "الكامل", "الرجز", "جميع ما سبق"], correct: 3 }
+                ]
+            }
+        };
+
+        let currentSim = null;
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let userAnswers = [];
+        let timerInterval;
+        let timeLeft = 900; // 15 دقيقة
+        let examSubmitted = false;
+        let examResult = null;
+
+        const simCards = document.querySelectorAll('.sim-card');
+        const panel = document.getElementById('simulatorPanel');
+        const panelTitle = document.getElementById('panelTitle');
+        const questionArea = document.getElementById('questionArea');
+        const resultArea = document.getElementById('resultArea');
+        const timerEl = document.getElementById('timer');
+        const progressFill = document.getElementById('progressFill');
+        const specialtySelector = document.getElementById('specialtySelector');
+
+        simCards.forEach(card => {
+            card.addEventListener('click', function() {
+                simCards.forEach(c => c.classList.remove('active'));
+                this.classList.add('active');
+                currentSim = this.dataset.sim;
+                startSimulator(currentSim);
+            });
+        });
+
+        function startSimulator(simType) {
+            clearInterval(timerInterval);
+            panel.classList.add('show');
+            examSubmitted = false;
+            currentIndex = 0;
+            timeLeft = 900;
+            updateTimerDisplay();
+            
+            if (simType === 'teachers') {
+                panelTitle.innerHTML = '<i class="fas fa-chalkboard-user"></i> محاكي الرخصة المهنية للمعلمين';
+                specialtySelector.style.display = 'flex';
+                document.querySelectorAll('.specialty-btn').forEach(btn => {
+                    btn.classList.remove('active-specialty');
+                    if (btn.dataset.specialty === 'general') {
+                        btn.classList.add('active-specialty');
+                    }
+                });
+                loadTeacherSpecialty('general');
+                startTimer();
+            } else {
+                specialtySelector.style.display = 'none';
+                if (simType === 'qudrat') {
+                    panelTitle.innerHTML = '<i class="fas fa-brain"></i> محاكي اختبار القدرات';
+                    currentQuestions = questionsDB.qudrat;
+                } else {
+                    panelTitle.innerHTML = '<i class="fas fa-flask"></i> محاكي الاختبار التحصيلي';
+                    currentQuestions = questionsDB.tahsili;
+                }
+                userAnswers = new Array(currentQuestions.length).fill(null);
+                renderQuestion();
+                startTimer();
+            }
+            
+            resultArea.style.display = 'none';
+            questionArea.style.display = 'block';
+        }
+
+        function loadTeacherSpecialty(specialty) {
+            // تحميل الأسئلة الخاصة بالتخصص فقط دون دمج
+            currentQuestions = questionsDB.teachers[specialty] || questionsDB.teachers.general;
+            userAnswers = new Array(currentQuestions.length).fill(null);
+            renderQuestion();
+        }
+
+        // أزرار التخصصات
+        document.querySelectorAll('.specialty-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.specialty-btn').forEach(b => b.classList.remove('active-specialty'));
+                this.classList.add('active-specialty');
+                
+                currentIndex = 0;
+                timeLeft = 900;
+                updateTimerDisplay();
+                clearInterval(timerInterval);
+                examSubmitted = false;
+                
+                const specialty = this.dataset.specialty;
+                loadTeacherSpecialty(specialty);
+                startTimer();
+                
+                questionArea.style.display = 'block';
+                resultArea.style.display = 'none';
+            });
+        });
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (!examSubmitted) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 0) submitExam();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerEl.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            if (timeLeft < 60) timerEl.style.background = '#fee2e2';
+        }
+
+        function renderQuestion() {
+            if (!currentQuestions.length) return;
+            const q = currentQuestions[currentIndex];
+            const progress = ((currentIndex + 1) / currentQuestions.length) * 100;
+            progressFill.style.width = progress + '%';
+            
+            let html = `
+                <div class="question-container">
+                    <div class="question-text">${currentIndex + 1}. ${q.text}</div>
+                    <div class="options">
+            `;
+            
+            q.options.forEach((opt, idx) => {
+                const isSelected = userAnswers[currentIndex] === idx;
+                html += `
+                    <div class="option ${isSelected ? 'selected' : ''}" data-option-index="${idx}">
+                        <span class="option-marker">${String.fromCharCode(65 + idx)}</span>
+                        ${opt}
+                    </div>
+                `;
+            });
+            
+            html += `
+                    </div>
+                </div>
+                <div class="nav-buttons">
+                    <button class="btn btn-secondary" id="prevBtn" ${currentIndex === 0 ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-right"></i> السابق
+                    </button>
+                    <span style="font-weight:600;">${currentIndex + 1} / ${currentQuestions.length}</span>
+                    ${currentIndex === currentQuestions.length - 1 ? 
+                        '<button class="btn btn-success" id="submitBtn"><i class="fas fa-check-circle"></i> إنهاء الاختبار</button>' :
+                        '<button class="btn btn-primary" id="nextBtn">التالي <i class="fas fa-chevron-left"></i></button>'
+                    }
+                </div>
+            `;
+            
+            questionArea.innerHTML = html;
+            
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.addEventListener('click', function() {
+                    const idx = parseInt(this.dataset.optionIndex);
+                    userAnswers[currentIndex] = idx;
+                    renderQuestion();
+                });
+            });
+            
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (prevBtn) prevBtn.addEventListener('click', () => { currentIndex--; renderQuestion(); });
+            if (nextBtn) nextBtn.addEventListener('click', () => { currentIndex++; renderQuestion(); });
+            if (submitBtn) submitBtn.addEventListener('click', submitExam);
+        }
+
+        function submitExam() {
+            examSubmitted = true;
+            clearInterval(timerInterval);
+            
+            let correctCount = 0;
+            const details = [];
+            userAnswers.forEach((ans, idx) => {
+                const isCorrect = ans === currentQuestions[idx].correct;
+                if (isCorrect) correctCount++;
+                details.push({
+                    question: currentQuestions[idx].text,
+                    userAnswer: ans !== null ? currentQuestions[idx].options[ans] : 'لم يجب',
+                    correctAnswer: currentQuestions[idx].options[currentQuestions[idx].correct],
+                    isCorrect: isCorrect
+                });
+            });
+            
+            const percentage = Math.round((correctCount / currentQuestions.length) * 100);
+            const timeSpent = 900 - timeLeft;
+            const minutes = Math.floor(timeSpent / 60);
+            const seconds = timeSpent % 60;
+            
+            // الحصول على اسم التخصص الحالي إذا كان في الرخصة المهنية
+            let specialtyName = '';
+            if (currentSim === 'teachers') {
+                const activeBtn = document.querySelector('.specialty-btn.active-specialty');
+                const spec = activeBtn ? activeBtn.dataset.specialty : 'general';
+                const specNames = { general: 'عام', math: 'رياضيات', science: 'علوم', arabic: 'لغة عربية' };
+                specialtyName = ' - ' + (specNames[spec] || '');
+            }
+            
+            examResult = {
+                simType: currentSim,
+                simName: getSimName() + specialtyName,
+                correctCount,
+                totalQuestions: currentQuestions.length,
+                percentage,
+                timeSpent: `${minutes}:${seconds.toString().padStart(2, '0')}`,
+                details,
+                date: new Date().toLocaleDateString('ar-SA')
+            };
+            
+            questionArea.style.display = 'none';
+            resultArea.style.display = 'block';
+            resultArea.innerHTML = `
+                <div class="result-container">
+                    <div class="score-circle">${percentage}%</div>
+                    <h3 style="margin-bottom:20px;">نتيجتك في ${examResult.simName}</h3>
+                    <div class="result-details">
+                        <p><i class="fas fa-check-circle" style="color:#10b981;"></i> الإجابات الصحيحة: ${correctCount} / ${currentQuestions.length}</p>
+                        <p><i class="fas fa-times-circle" style="color:#ef4444;"></i> الإجابات الخاطئة: ${currentQuestions.length - correctCount}</p>
+                        <p><i class="fas fa-clock"></i> الوقت المستغرق: ${examResult.timeSpent}</p>
+                        <p><i class="fas fa-calendar"></i> تاريخ الاختبار: ${examResult.date}</p>
+                    </div>
+                    <div class="result-actions">
+                        <button class="btn btn-primary" onclick="location.reload()">
+                            <i class="fas fa-redo"></i> محاولة جديدة
+                        </button>
+                        <button class="btn btn-pdf" onclick="exportResultPDF()">
+                            <i class="fas fa-file-pdf"></i> تصدير النتيجة PDF
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportDetailedReport()">
+                            <i class="fas fa-print"></i> تقرير مفصل PDF
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getSimName() {
+            const names = {
+                'qudrat': 'محاكي القدرات',
+                'tahsili': 'محاكي التحصيلي',
+                'teachers': 'محاكي الرخصة المهنية'
+            };
+            return names[currentSim] || 'المحاكي';
+        }
+
+        // دوال PDF
+        async function captureAndDownload(elementId, filename) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            
+            element.style.display = 'block';
+            element.style.position = 'fixed';
+            element.style.left = '0';
+            element.style.top = '0';
+            element.style.zIndex = '-1';
+            element.style.width = '800px';
+            
+            try {
+                const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', allowTaint: true, useCORS: true });
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const imgWidth = 210;
+                const pageHeight = 297;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                pdf.save(filename);
+            } catch (error) {
+                console.error('خطأ في إنشاء PDF:', error);
+                alert('حدث خطأ أثناء إنشاء PDF. الرجاء المحاولة مرة أخرى.');
+            } finally {
+                element.style.display = 'none';
+                element.style.position = '';
+                element.style.left = '';
+                element.style.top = '';
+                element.style.zIndex = '';
+            }
+        }
+
+        async function exportResultPDF() {
+            if (!examResult) return;
+            document.getElementById('pdfSimName').textContent = examResult.simName;
+            document.getElementById('pdfDate').textContent = `التاريخ: ${examResult.date}`;
+            document.getElementById('pdfPercentage').textContent = `${examResult.percentage}%`;
+            document.getElementById('pdfCorrect').textContent = examResult.correctCount;
+            document.getElementById('pdfWrong').textContent = examResult.totalQuestions - examResult.correctCount;
+            document.getElementById('pdfTime').textContent = examResult.timeSpent;
+            let evaluation = '';
+            if (examResult.percentage >= 80) evaluation = 'ممتاز - أداء متميز، أنت على الطريق الصحيح!';
+            else if (examResult.percentage >= 60) evaluation = 'جيد جداً - تحتاج إلى مزيد من التدريب على بعض المهارات.';
+            else if (examResult.percentage >= 50) evaluation = 'جيد - ننصحك بالتركيز على نقاط الضعف.';
+            else evaluation = 'يحتاج تحسين - ننصحك بإعادة المحاولة والتركيز على الأساسيات.';
+            document.getElementById('pdfEvaluation').textContent = `تقييم الأداء: ${evaluation}`;
+            await captureAndDownload('pdfResultTemplate', `نتيجة_${examResult.simName}_${examResult.date}.pdf`);
+        }
+
+        async function exportDetailedReport() {
+            if (!examResult) return;
+            document.getElementById('detailSimName').textContent = `تقرير مفصل - ${examResult.simName}`;
+            document.getElementById('detailDate').textContent = `التاريخ: ${examResult.date}`;
+            const questionsListDiv = document.getElementById('questionsList');
+            let html = '';
+            examResult.details.forEach((item, index) => {
+                html += `
+                    <div class="pdf-question-item">
+                        <div style="font-weight: 700; margin-bottom: 10px;">${index + 1}. ${item.question}</div>
+                        <div style="margin-right: 20px;">
+                            <span>إجابتك: </span>
+                            <span class="${item.isCorrect ? 'correct-answer' : 'wrong-answer'}">${item.userAnswer}</span>
+                            ${!item.isCorrect ? `<br><span>الإجابة الصحيحة: <span class="correct-answer">${item.correctAnswer}</span></span>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            questionsListDiv.innerHTML = html;
+            await captureAndDownload('pdfDetailedTemplate', `تقرير_مفصل_${examResult.simName}.pdf`);
+        }
+
+        async function exportImpactReport() {
+            const preConfidence = document.querySelector('input[name="preConfidence"]:checked');
+            const preKnowledge = document.querySelector('input[name="preKnowledge"]:checked');
+            const postConfidence = document.querySelector('input[name="postConfidence"]:checked');
+            const postBenefit = document.querySelector('input[name="postBenefit"]:checked');
+            if (!preConfidence || !preKnowledge || !postConfidence || !postBenefit) {
+                alert('الرجاء الإجابة على جميع أسئلة الاستبانة أولاً');
+                return;
+            }
+            const preC = parseInt(preConfidence.value);
+            const preK = parseInt(preKnowledge.value);
+            const postC = parseInt(postConfidence.value);
+            const postB = parseInt(postBenefit.value);
+            document.getElementById('impactDate').textContent = `التاريخ: ${new Date().toLocaleDateString('ar-SA')}`;
+            document.getElementById('impactPreConfidence').textContent = `${preC}/5 (${preC*20}%)`;
+            document.getElementById('impactPostConfidence').textContent = `${postC}/5 (${postC*20}%)`;
+            document.getElementById('impactPreKnowledge').textContent = `${preK}/5 (${preK*20}%)`;
+            document.getElementById('impactPostBenefit').textContent = `${postB}/5 (${postB*20}%)`;
+            const improvement = ((postC + postB) - (preC + preK));
+            const improvementPercent = Math.round((improvement / 10) * 100);
+            document.getElementById('impactImprovement').textContent = `${improvementPercent > 0 ? '+' : ''}${improvementPercent}%`;
+            let recommendation = '';
+            if (improvement >= 3) recommendation = 'تحسن ملحوظ - استمر في التدريب بنفس الوتيرة.';
+            else if (improvement >= 1) recommendation = 'تحسن جيد - ننصح بمزيد من التدريب على نقاط الضعف.';
+            else recommendation = 'يحتاج إلى مزيد من الجهد - ننصح بتكرار المحاكاة والتركيز على الأساسيات.';
+            document.getElementById('impactRecommendation').textContent = recommendation;
+            await captureAndDownload('pdfImpactTemplate', `تقرير_قياس_الأثر_${new Date().toLocaleDateString('ar-SA')}.pdf`);
+        }
+
+        document.getElementById('submitImpact').addEventListener('click', function() {
+            const preConfidence = document.querySelector('input[name="preConfidence"]:checked');
+            const preKnowledge = document.querySelector('input[name="preKnowledge"]:checked');
+            const postConfidence = document.querySelector('input[name="postConfidence"]:checked');
+            const postBenefit = document.querySelector('input[name="postBenefit"]:checked');
+            if (!preConfidence || !preKnowledge || !postConfidence || !postBenefit) {
+                alert('الرجاء الإجابة على جميع أسئلة الاستبانة');
+                return;
+            }
+            const preC = parseInt(preConfidence.value);
+            const preK = parseInt(preKnowledge.value);
+            const postC = parseInt(postConfidence.value);
+            const postB = parseInt(postBenefit.value);
+            document.getElementById('preConfidenceBar').style.width = (preC * 20) + '%';
+            document.getElementById('preConfidenceBar').textContent = (preC * 20) + '%';
+            document.getElementById('postConfidenceBar').style.width = (postC * 20) + '%';
+            document.getElementById('postConfidenceBar').textContent = (postC * 20) + '%';
+            document.getElementById('preKnowledgeBar').style.width = (preK * 20) + '%';
+            document.getElementById('preKnowledgeBar').textContent = (preK * 20) + '%';
+            document.getElementById('postKnowledgeBar').style.width = (postB * 20) + '%';
+            document.getElementById('postKnowledgeBar').textContent = (postB * 20) + '%';
+            document.getElementById('comparisonChart').classList.add('show');
+            const improvement = ((postC + postB) - (preC + preK));
+            alert(`📊 تم قياس الأثر بنجاح!\n\nنسبة التحسن: ${improvement > 0 ? '+' + improvement : improvement} درجات\n\nيمكنك الآن تصدير تقرير PDF.`);
+        });
+
+        window.exportResultPDF = exportResultPDF;
+        window.exportDetailedReport = exportDetailedReport;
+        window.exportImpactReport = exportImpactReport;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.querySelector('[data-sim="qudrat"]').classList.add('active');
+            startSimulator('qudrat');
+        });
+    </script>
+</body>
+</html>
+
